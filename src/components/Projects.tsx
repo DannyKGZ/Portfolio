@@ -1,11 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from '@/components/icons';
-import { WORK_EXPERIENCE } from '@/constants/profile';
 import { trackGoal } from '@/lib/analytics';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const projects = [
   {
@@ -94,104 +89,211 @@ const projects = [
   },
 ];
 
-const ProjectItems = ({ items }: { items: string[] }) => (
-  <ul className="space-y-2">
-    {items.map((item) => (
-      <li key={item} className="text-sm text-muted-foreground leading-relaxed pl-3 border-l-2 border-border">
-        {item}
-      </li>
-    ))}
-  </ul>
-);
-
-const trackProjectClick = (url: string, title: string) => {
-  trackGoal('project_click', { url, title });
+const caseKeys = ['yulia-wave', 'fta45', 'alpine-floor', 'bojeni', 'varde', 'medstandart', 'gnature'];
+const caseOrder = [6, 5, 1, 2, 3, 4, 7] as const;
+const caseDuration = 6_000;
+const details: Record<number, { name: string; category: string; role: string; visual: string[] }> = {
+  6: {
+    name: 'Медстандарт-маркет',
+    category: 'Медицинский маркетплейс',
+    role: 'Разработал нестандартные шаблоны каталога на 1С-Битрикс. Настроил редактирование товаров, услуг и статей через админку.',
+    visual: ['Каталог', 'Карточки товаров', 'Управление контентом'],
+  },
+  5: {
+    name: 'Varde Home',
+    category: 'Интернет-магазин мебели и света',
+    role: 'Сверстал адаптивные страницы по Figma и переработал слайдер Swiper: навигацию, пагинацию и анимации.',
+    visual: ['Адаптив', 'Слайдер', 'Типографика'],
+  },
 };
 
-const Projects = () => {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
+const cases = caseOrder.map((id) => {
+  const project = projects[id - 1];
+  const [name, category] = project.title.split(' — ', 2);
+  return {
+    ...project,
+    key: caseKeys[id - 1],
+    ...({ name, category, role: undefined, visual: project.tech.slice(0, 3) }),
+    ...details[id],
+  };
+});
+
+const trackProjectClick = (url: string, title: string) => trackGoal('project_click', { url, title });
+
+function ProjectLink({ url, domain, title }: { url: string; domain: string; title: string }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="pf-case-link"
+      aria-label={`Открыть ${title} на ${domain} в новой вкладке`}
+      onClick={() => trackProjectClick(domain, title)}
+    >
+      {domain} <ArrowUpRight size={16} aria-hidden />
+    </a>
+  );
+}
+
+function ProjectShowcase() {
+  const showcaseRef = useRef<HTMLDivElement>(null);
+  const clockRef = useRef<{ elapsed: number; last: number | null }>({ elapsed: 0, last: null });
+  const [active, setActive] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(() => !document.hidden);
+  const [hovering, setHovering] = useState(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [announcement, setAnnouncement] = useState('');
+  const project = cases[active];
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(titleRef.current?.children || [], {
-        y: 30, opacity: 0, duration: 0.7, stagger: 0.1, ease: 'power2.out', immediateRender: false,
-        scrollTrigger: { trigger: titleRef.current, start: 'top 80%', once: true },
-      });
-      gsap.from(containerRef.current?.children || [], {
-        y: 30, opacity: 0, duration: 0.6, stagger: 0.08, ease: 'power2.out', immediateRender: false,
-        scrollTrigger: { trigger: containerRef.current, start: 'top 82%', once: true },
-      });
-    }, sectionRef);
-    return () => ctx.revert();
+    const showcase = showcaseRef.current;
+    if (!showcase || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= 0.01), { threshold: 0.01 });
+    observer.observe(showcase);
+    return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const syncVisibility = () => setPageVisible(!document.hidden);
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onPreference = (event: MediaQueryListEvent) => { if (event.matches) setPaused(true); };
+    document.addEventListener('visibilitychange', syncVisibility);
+    preference.addEventListener('change', onPreference);
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility);
+      preference.removeEventListener('change', onPreference);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (paused || !pageVisible || !inView || hovering || keyboardFocus) return;
+    const clock = clockRef.current;
+    clock.last = null;
+    let frame = 0;
+    const update = (now: number) => {
+      if (clock.last !== null) clock.elapsed += now - clock.last;
+      clock.last = now;
+      if (clock.elapsed >= caseDuration) {
+        clock.elapsed = 0;
+        clock.last = null;
+        showcaseRef.current?.style.setProperty('--pf-case-progress', '0');
+        setActive((current) => (current + 1) % cases.length);
+        return;
+      }
+      showcaseRef.current?.style.setProperty('--pf-case-progress', String(clock.elapsed / caseDuration));
+      frame = requestAnimationFrame(update);
+    };
+    frame = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(frame);
+  }, [active, paused, pageVisible, inView, hovering, keyboardFocus]);
+
+  const selectCase = (next: number) => {
+    const index = (next + cases.length) % cases.length;
+    clockRef.current.elapsed = 0;
+    clockRef.current.last = null;
+    showcaseRef.current?.style.setProperty('--pf-case-progress', '0');
+    setActive(index);
+    setAnnouncement(`Проект ${index + 1} из ${cases.length}: ${cases[index].name}`);
+  };
+
   return (
-    <section id="projects" ref={sectionRef} className="py-24 bg-muted/30">
-      <div className="container">
-        <div ref={titleRef} className="mb-16">
-          <p className="section-label mb-3">{WORK_EXPERIENCE.period}</p>
-          <h2 className="text-4xl md:text-5xl font-bold tracking-tight">
-            Мои работы<span className="text-primary">.</span>
-          </h2>
-        </div>
-
-        <div ref={containerRef} className="space-y-4">
-          {projects.map((project) => (
-            <article key={project.id} className="card-flat group">
-              <div className="flex flex-col lg:flex-row lg:items-start gap-6">
-                <div className="lg:w-16 shrink-0">
-                  <span className="text-3xl font-bold text-border group-hover:text-primary transition-colors duration-200">
-                    {String(project.id).padStart(2, '0')}
-                  </span>
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-4">
-                    <div>
-                      <h3 className="text-xl font-bold group-hover:text-primary transition-colors duration-200">
-                        {project.title}
-                      </h3>
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-muted-foreground hover:text-primary transition-colors"
-                        onClick={() => trackProjectClick(project.url, project.title)}
-                      >
-                        {project.url}
-                      </a>
-                    </div>
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline shrink-0"
-                      onClick={() => trackProjectClick(project.url, project.title)}
-                    >
-                      Смотреть проект
-                      <ArrowUpRight size={16} />
-                    </a>
-                  </div>
-
-                  <div className="mb-4">
-                    <ProjectItems items={project.items} />
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {project.tech.map((tech) => (
-                      <span key={tech} className="tag">{tech}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </article>
-          ))}
+    <div
+      ref={showcaseRef}
+      className="pf-showcase"
+      onPointerEnter={(event) => { if (event.pointerType !== 'touch') setHovering(true); }}
+      onPointerLeave={() => setHovering(false)}
+      onFocusCapture={(event) => setKeyboardFocus(event.target instanceof HTMLElement && event.target.matches(':focus-visible'))}
+      onKeyDownCapture={() => setKeyboardFocus(true)}
+      onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false); }}
+    >
+      <div className="pf-showcase-toolbar">
+        <p>Кейс {String(active + 1).padStart(2, '0')} / {String(cases.length).padStart(2, '0')}</p>
+        <div className="pf-showcase-buttons" aria-label="Управление показом">
+          <button type="button" onClick={() => selectCase(active - 1)} aria-label="Предыдущий проект">←</button>
+          <button type="button" onClick={() => selectCase(active + 1)} aria-label="Следующий проект">→</button>
+          <button type="button" onClick={() => setPaused((current) => !current)}>
+            {paused ? 'Пуск' : 'Пауза'}
+          </button>
         </div>
       </div>
-    </section>
+      <ul className="pf-showcase-selectors" aria-label="Выбрать проект">
+        {cases.map((item, index) => (
+          <li key={item.key}>
+            <button type="button" aria-controls="featured-case" aria-current={index === active ? 'true' : undefined}
+              className={index < active ? 'pf-showcase-select pf-showcase-select--completed' : 'pf-showcase-select'}
+              onClick={() => selectCase(index)}
+            >
+              <span className="pf-showcase-select-number" aria-hidden>{String(index + 1).padStart(2, '0')}</span>
+              <span className="pf-showcase-select-name">{item.key === 'medstandart' ? 'Медстандарт' : item.name}</span>
+              <span className="pf-showcase-progress" aria-hidden><span /></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="sr-only" aria-live="polite">{announcement}</p>
+
+      <article id="featured-case" aria-labelledby="featured-case-title" className="pf-case pf-showcase-panel">
+        <div className={`pf-case-plate pf-case-plate--${project.key}`}>
+          <div className="pf-case-plate-top">
+            <span>Кейс / {String(active + 1).padStart(2, '0')}</span><span>{project.category}</span>
+          </div>
+          <h3 id="featured-case-title">{project.name}</h3>
+          <ul aria-label="Работа в проекте">
+            {project.visual.map((topic) => <li key={topic}>{topic}</li>)}
+          </ul>
+        </div>
+        <div className="pf-case-body">
+          <p className="pf-kicker">Что я сделал</p>
+          {project.role && <p className="pf-case-role">{project.role}</p>}
+          <ul className="pf-row-contributions" aria-label="Мой вклад">
+            {project.items.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+          <ul className="pf-tags" aria-label="Технологии">
+            {project.tech.map((tech) => <li key={tech}>{tech}</li>)}
+          </ul>
+          <ProjectLink url={project.liveUrl} domain={project.url} title={project.name} />
+        </div>
+      </article>
+    </div>
   );
-};
+}
+
+const Projects = () => (
+  <section id="projects" aria-labelledby="projects-title" className="pf-projects">
+    <div className="pf-wrap">
+      <header className="pf-section-heading">
+        <div>
+          <p className="pf-kicker"><span className="pf-marker" aria-hidden /> 01 / Работы</p>
+          <h2 id="projects-title">Избранные проекты<span aria-hidden>.</span></h2>
+        </div>
+        <p>Семь реальных проектов. Выбери любой, чтобы посмотреть, что именно я сделал.</p>
+      </header>
+
+      <ProjectShowcase />
+
+      <div className="pf-other">
+        <header className="pf-section-heading">
+          <div>
+            <p className="pf-kicker">Каталог работ</p>
+            <h3>Все семь проектов</h3>
+          </div>
+        </header>
+        {cases.map((project, index) => (
+          <article id={`work-${project.key}`} key={project.id} className="pf-project-row">
+            <span className="pf-row-index" aria-hidden>{String(index + 1).padStart(2, '0')}</span>
+            <div>
+              <h4>{project.title}</h4>
+              <ul className="pf-row-contributions" aria-label="Мой вклад">
+                {project.items.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+              <ul className="pf-tags" aria-label="Технологии">
+                {project.tech.map((tech) => <li key={tech}>{tech}</li>)}
+              </ul>
+            </div>
+            <ProjectLink url={project.liveUrl} domain={project.url} title={project.title} />
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+);
 
 export default Projects;

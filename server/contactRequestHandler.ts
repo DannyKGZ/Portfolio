@@ -3,7 +3,6 @@ import { handleContactSubmission } from '../src/lib/contactFormServer';
 import { getWeb3FormsAccessKeyFromEnv } from '../src/lib/contactFormConfig.server';
 import { PayloadTooLargeError, readJsonBody } from '../src/lib/httpBody';
 import { createRateLimiter, getClientIp } from '../src/lib/rateLimit';
-import type { ContactFormPayload } from '../src/lib/contactFormSchema';
 
 /** Не больше 2 отправок за 30 секунд с одного IP */
 const burstLimiter = createRateLimiter({ limit: 2, windowMs: 30_000 });
@@ -105,9 +104,9 @@ export async function handleContactRequest(
     return;
   }
 
-  let payload: ContactFormPayload;
+  let payload: unknown;
   try {
-    payload = await readJsonBody<ContactFormPayload>(req);
+    payload = await readJsonBody<unknown>(req);
   } catch (error) {
     if (error instanceof PayloadTooLargeError) {
       sendJson(res, 413, { ok: false, message: 'Сообщение слишком большое.' }, allowedOrigin);

@@ -1,80 +1,85 @@
 import { useState, useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
 import { List, X } from '@/components/icons';
-import { scrollToSection } from '@/lib/scroll';
+
+const navItems = [
+  { name: 'Главная', id: 'hero' },
+  { name: 'Обо мне', id: 'about' },
+  { name: 'Проекты', id: 'projects' },
+  { name: 'Контакты', id: 'contact' },
+];
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      gsap.to(mobileMenuRef.current, { x: 0, duration: 0.35, ease: 'power2.out' });
-    } else {
-      gsap.to(mobileMenuRef.current, { x: '100%', duration: 0.35, ease: 'power2.out' });
-    }
-  }, [isOpen]);
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) mobileMenuRef.current?.close();
+    };
 
-  const goToSection = (sectionId: string) => {
-    scrollToSection(sectionId);
-    setIsOpen(false);
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
+
+  const openMenu = () => {
+    mobileMenuRef.current?.showModal();
+    setIsOpen(true);
   };
 
-  const navItems = [
-    { name: 'Главная', id: 'hero' },
-    { name: 'Обо мне', id: 'about' },
-    { name: 'Проекты', id: 'projects' },
-    { name: 'Контакты', id: 'contact' },
-  ];
+  const closeMenu = () => mobileMenuRef.current?.close();
 
   return (
     <>
-      <nav className="fixed top-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">
+      <nav aria-label="Основная навигация" className="fixed top-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">
         <div className="container px-6 py-4">
           <div className="flex items-center justify-between">
-            <button onClick={() => goToSection('hero')} className="text-lg font-bold tracking-tight font-[Space_Grotesk]">
+            <a href="#hero" aria-label="Главная" className="text-lg font-bold tracking-tight font-[Space_Grotesk]">
               РР<span className="text-primary">.</span>
-            </button>
+            </a>
 
             <div className="hidden md:flex items-center gap-8">
               {navItems.map((item) => (
-                <button key={item.id} onClick={() => goToSection(item.id)} className="nav-link">
+                <a key={item.id} href={`#${item.id}`} className="nav-link">
                   {item.name}
-                </button>
+                </a>
               ))}
-              <button onClick={() => goToSection('contact')} className="btn-primary text-sm py-2 px-4">
+              <a href="#contact" className="btn-primary text-sm py-2 px-4">
                 Связаться
-              </button>
+              </a>
             </div>
 
-            <button onClick={() => setIsOpen(!isOpen)} className="md:hidden p-2 text-foreground" aria-label="Меню">
+            <button type="button" onClick={openMenu} className="md:hidden p-2 text-foreground" aria-label="Меню" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded={isOpen}>
               <List size={24} />
             </button>
           </div>
         </div>
       </nav>
 
-      <div
+      <dialog
+        id="mobile-menu"
         ref={mobileMenuRef}
-        className="fixed top-0 right-0 w-full h-full bg-background z-50 transform translate-x-full md:hidden border-l border-border"
+        onClose={() => setIsOpen(false)}
+        aria-label="Меню"
+        className="fixed inset-0 m-0 w-full h-full max-w-none max-h-none overflow-y-auto bg-background text-foreground md:hidden"
       >
         <div className="flex items-center justify-between p-6 border-b border-border">
           <span className="text-lg font-bold font-[Space_Grotesk]">РР<span className="text-primary">.</span></span>
-          <button onClick={() => setIsOpen(false)} className="p-2" aria-label="Закрыть">
+          <button type="button" onClick={closeMenu} className="p-2" aria-label="Закрыть">
             <X size={24} />
           </button>
         </div>
-        <div className="flex flex-col p-6 gap-6 mt-4">
+        <nav aria-label="Мобильная навигация" className="flex flex-col p-6 gap-6 mt-4">
           {navItems.map((item) => (
-            <button key={item.id} onClick={() => goToSection(item.id)} className="text-2xl font-bold text-left font-[Space_Grotesk] hover:text-primary transition-colors">
+            <a key={item.id} href={`#${item.id}`} onClick={closeMenu} className="text-2xl font-bold text-left font-[Space_Grotesk] hover:text-primary transition-colors">
               {item.name}
-            </button>
+            </a>
           ))}
-          <button onClick={() => goToSection('contact')} className="btn-primary mt-4 justify-center">
+          <a href="#contact" onClick={closeMenu} className="btn-primary mt-4 justify-center">
             Связаться со мной
-          </button>
-        </div>
-      </div>
+          </a>
+        </nav>
+      </dialog>
     </>
   );
 };

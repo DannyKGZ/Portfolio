@@ -7,8 +7,8 @@ export const PROFILE = {
   fullName: 'Рысбеков Руслан Замирович',
   initials: 'РР',
   displayName: 'Руслан',
-  title: 'Frontend-разработчик',
-  titleShort: 'Frontend-разработчик',
+  title: 'Веб-разработчик',
+  titleShort: 'Веб-разработчик',
   heroBadge: '1 год 9 мес · 7 проектов · Сочи / удалённо',
   heroSummary:
     'E-commerce и корпоративные сайты на React, TypeScript и 1С-Битрикс. Вёрстка по Figma, интеграция API, кастомные CMS-компоненты.',

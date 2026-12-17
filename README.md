@@ -39,7 +39,7 @@ npm run dev             # http://localhost:8080
 
 ```
 src/
-├── components/        UI-секции страницы (Hero, About, Projects, Contact, Chatbot…)
+├── components/        UI-секции страницы (Hero, About, Projects, Contact…)
 ├── constants/         profile.ts — все личные данные в одном месте
 ├── hooks/             аналитика просмотра секций
 ├── lib/               форма, валидация, капча, rate limit, аналитика

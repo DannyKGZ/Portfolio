@@ -1,4 +1,4 @@
-import { validateContactForm, type ContactFormPayload } from './contactFormSchema';
+import { validateContactForm } from './contactFormSchema';
 import { validateYandexCaptchaToken } from './yandexCaptchaValidate';
 import { DEFAULT_WEB3FORMS_ACCESS_KEY, WEB3FORMS_URL } from './contactFormConfig';
 
@@ -13,7 +13,7 @@ type ContactApiResult =
   | { ok: false; status: number; message: string; field?: string };
 
 export async function handleContactSubmission(
-  payload: ContactFormPayload,
+  payload: unknown,
   env: ContactApiEnv,
   ip?: string,
 ): Promise<ContactApiResult> {
@@ -26,7 +26,7 @@ export async function handleContactSubmission(
 
   if (requireCaptcha) {
     const captcha = await validateYandexCaptchaToken(
-      payload.captchaToken ?? '',
+      validation.captchaToken ?? '',
       env.yandexCaptchaServerKey ?? '',
       ip,
     );
@@ -41,6 +41,7 @@ export async function handleContactSubmission(
   try {
     const response = await fetch(WEB3FORMS_URL, {
       method: 'POST',
+      signal: AbortSignal.timeout(5_000),
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',

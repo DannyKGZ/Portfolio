@@ -39,7 +39,7 @@ export function trackSectionView(sectionId: string, title?: string): void {
   callMetrica('hit', `/#${sectionId}`, { title: title ?? sectionId });
 }
 
-/** Цель: contact_form, project_click, chatbot_open, chatbot_message, resume_download */
+/** Цель: contact_form, project_click, resume_download */
 export function trackGoal(goal: string, params?: Record<string, string | number | boolean>): void {
   callMetrica('reachGoal', goal, params);
 }

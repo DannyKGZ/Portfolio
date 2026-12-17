@@ -71,33 +71,38 @@ export type ContactFormPayload = ContactFormValues & {
   captchaToken?: string;
 };
 
+const contactFormPayloadSchema = contactFormSchema.extend({
+  captchaToken: z.string().optional(),
+});
+
 export function validateContactForm(
-  data: ContactFormPayload,
+  data: unknown,
   options?: { requireCaptcha?: boolean; minFillMs?: number },
-): { ok: true; data: ContactFormValues } | { ok: false; message: string; field?: keyof ContactFormValues } {
-  if (data.company?.trim()) {
-    return { ok: false, message: 'Не удалось отправить форму.' };
-  }
-
-  const minFillMs = options?.minFillMs ?? 3000;
-  if (data.formStartedAt && Date.now() - data.formStartedAt < minFillMs) {
-    return { ok: false, message: 'Подождите несколько секунд перед отправкой.' };
-  }
-
-  if (options?.requireCaptcha && !data.captchaToken?.trim()) {
-    return { ok: false, message: 'Подтвердите, что вы не робот.' };
-  }
-
-  const parsed = contactFormSchema.safeParse(data);
+): { ok: true; data: ContactFormValues; captchaToken?: string } | { ok: false; message: string; field?: keyof ContactFormPayload } {
+  const parsed = contactFormPayloadSchema.safeParse(data);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const field = issue.path[0];
     return {
       ok: false,
-      message: issue.message,
-      field: typeof field === 'string' ? (field as keyof ContactFormValues) : undefined,
+      message: typeof field === 'string' ? issue.message : 'Некорректный запрос.',
+      field: typeof field === 'string' ? (field as keyof ContactFormPayload) : undefined,
     };
   }
 
-  return { ok: true, data: parsed.data };
+  const { captchaToken, ...values } = parsed.data;
+  if (values.company?.trim()) {
+    return { ok: false, message: 'Не удалось отправить форму.' };
+  }
+
+  const minFillMs = options?.minFillMs ?? 3000;
+  if (values.formStartedAt && Date.now() - values.formStartedAt < minFillMs) {
+    return { ok: false, message: 'Подождите несколько секунд перед отправкой.' };
+  }
+
+  if (options?.requireCaptcha && !captchaToken?.trim()) {
+    return { ok: false, message: 'Подтвердите, что вы не робот.' };
+  }
+
+  return { ok: true, data: values, captchaToken };
 }

@@ -1,60 +1,37 @@
-import { ArrowRight, Handshake } from '@/components/icons';
+import { ArrowRight, DownloadSimple } from '@/components/icons';
 import { PROFILE } from '@/constants/profile';
-import { scrollToSection } from '@/lib/scroll';
-import MatrixRain from './MatrixRain';
-import HeroCoderScene from './HeroCoderScene';
-import TechStackIcons from './TechStackIcons';
-import DownloadResumeButton from './DownloadResumeButton';
+import { trackGoal } from '@/lib/analytics';
 
-const Hero = () => {
-  const scrollToProjects = () => scrollToSection('projects');
-  const scrollToContact = () => scrollToSection('contact');
-
-  return (
-    <section id="hero" className="relative min-h-screen flex items-center pt-20 overflow-hidden">
-      <div className="hero-matrix-bg absolute inset-0 pointer-events-none">
-        <MatrixRain />
-        <div className="hero-matrix-fade" />
-        <HeroCoderScene />
-      </div>
-
-      <div className="container px-6 relative z-10">
-        <div className="max-w-4xl">
-          <p className="section-label mb-6">{PROFILE.heroBadge}</p>
-
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold leading-[1.05] tracking-tight mb-6">
-            {PROFILE.lastName} {PROFILE.firstName}
-            <span className="text-primary">.</span>
-          </h1>
-
-          <p className="text-xl md:text-2xl text-foreground font-medium max-w-2xl mb-4">
-            {PROFILE.title} — React, TypeScript, Next.js
-          </p>
-
-          <p className="text-lg md:text-xl text-muted-foreground font-light max-w-2xl mb-10 leading-relaxed">
-            {PROFILE.heroSummary}
-          </p>
-
-          <div className="flex flex-col sm:flex-row flex-wrap gap-3">
-            <button onClick={scrollToContact} className="btn-primary">
-              <Handshake size={18} />
-              Связаться со мной
-            </button>
-            <DownloadResumeButton />
-            <button onClick={scrollToProjects} className="btn-ghost">
-              Мои работы
-              <ArrowRight size={18} />
-            </button>
-          </div>
-        </div>
-
-        <div className="divider mt-20" />
-        <div className="mt-10 pb-8">
-          <TechStackIcons />
+const Hero = () => (
+  <section id="hero" aria-labelledby="hero-title" className="pf-hero">
+    <div className="pf-wrap pf-hero-grid">
+      <div>
+        <p className="pf-kicker"><span className="pf-marker" aria-hidden /> Портфолио разработчика</p>
+        <h1 id="hero-title" className="pf-hero-title">{PROFILE.firstName} {PROFILE.lastName}<span aria-hidden>.</span></h1>
+        <p className="pf-hero-role">{PROFILE.title}</p>
+        <p className="pf-hero-copy">
+          Разрабатываю интерфейсы для интернет-магазинов и корпоративных сайтов.
+          Работаю с React и TypeScript, подключаю API и дорабатываю 1С-Битрикс.
+        </p>
+        <div className="pf-actions">
+          <a href="#projects" className="btn-primary">Смотреть проекты <ArrowRight size={17} aria-hidden /></a>
+          <a href={PROFILE.resumePath} download={PROFILE.resumeFileName} className="pf-resume" onClick={() => trackGoal('resume_download')}>
+            <DownloadSimple size={17} aria-hidden /> Резюме <span>PDF</span>
+          </a>
         </div>
       </div>
-    </section>
-  );
-};
+
+      <aside className="pf-facts" aria-label="Коротко о разработчике">
+        <p className="pf-kicker">Коротко обо мне</p>
+        <dl>
+          <div><dt>Где работаю</dt><dd>{PROFILE.city} · удалённо</dd></div>
+          <div><dt>Направления</dt><dd>E-commerce · Корпоративные сайты</dd></div>
+          <div><dt>Основной стек</dt><dd>React · TypeScript · 1С-Битрикс</dd></div>
+          <div className="pf-quick-projects"><dt>Избранные работы</dt><dd><a href="#work-medstandart">Медстандарт</a> · <a href="#work-varde">Varde Home</a></dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+);
 
 export default Hero;

@@ -25,6 +25,7 @@ export async function validateYandexCaptchaToken(
   try {
     const response = await fetch('https://smartcaptcha.cloud.yandex.ru/validate', {
       method: 'POST',
+      signal: AbortSignal.timeout(5_000),
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
     });

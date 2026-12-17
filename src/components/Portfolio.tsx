@@ -1,46 +1,97 @@
-import { Suspense, lazy, useEffect } from 'react';
-import Background3D from './Background3D';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Navigation from './Navigation';
 import Hero from './Hero';
 import About from './About';
 import Projects from './Projects';
 import Footer from './Footer';
-import SectionSideNum from './SectionSideNum';
+import { PROFILE } from '@/constants/profile';
 import { useSectionAnalytics } from '@/hooks/useSectionAnalytics';
-import { destroySmoothScroll, initSmoothScroll } from '@/lib/scroll';
+import '../portfolio.css';
 
-// Форма контактов тянет за собой zod и react-hook-form (~95 КБ) и находится
-// внизу страницы — в стартовом бандле ей делать нечего.
 const Contact = lazy(() => import('./Contact'));
-// Чат-виджет не нужен для первого экрана
-const Chatbot = lazy(() => import('./Chatbot'));
 
-/** Заглушка держит высоту и якорь #contact, пока грузится чанк формы */
-const ContactPlaceholder = () => <section id="contact" className="py-24 min-h-[720px]" aria-hidden />;
+const ContactFallback = () => (
+  <a href={`mailto:${PROFILE.email}`} className="text-sm text-primary underline underline-offset-4">
+    Написать на почту
+  </a>
+);
+
+function ContactSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    if (window.location.hash === '#contact') {
+      setShouldLoad(true);
+      section.scrollIntoView({ block: 'start' });
+      return;
+    }
+
+    if (!('IntersectionObserver' in window)) {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '350px 0px' },
+    );
+    observer.observe(section);
+
+    const onHashChange = () => {
+      if (window.location.hash === '#contact') {
+        setShouldLoad(true);
+        observer.disconnect();
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, []);
+
+  return (
+    <section id="contact" ref={sectionRef} aria-labelledby="contact-title" className="pf-contact min-h-[720px]">
+      <div className="pf-wrap">
+        <header className="pf-section-heading">
+          <div>
+            <p className="pf-kicker"><span className="pf-marker" aria-hidden /> 03 / Контакты</p>
+            <h2 id="contact-title">Связаться со мной<span aria-hidden>.</span></h2>
+          </div>
+        </header>
+
+        {shouldLoad ? (
+          <Suspense fallback={<ContactFallback />}>
+            <Contact />
+          </Suspense>
+        ) : <ContactFallback />}
+      </div>
+    </section>
+  );
+}
 
 const Portfolio = () => {
   useSectionAnalytics();
 
-  useEffect(() => {
-    initSmoothScroll();
-    return () => destroySmoothScroll();
-  }, []);
-
   return (
-    <div className="relative overflow-x-hidden">
-      <Background3D />
+    <div className="portfolio-page">
+      <a href="#portfolio-main" className="pf-skip">К содержанию</a>
       <Navigation />
-      <SectionSideNum />
-      <main className="section-main">
+      <main id="portfolio-main" tabIndex={-1}>
         <Hero />
-        <About />
         <Projects />
-        <Suspense fallback={<ContactPlaceholder />}>
-          <Contact />
-        </Suspense>
-        <Suspense fallback={null}>
-          <Chatbot />
-        </Suspense>
+        <About />
+        <ContactSection />
       </main>
       <Footer />
     </div>

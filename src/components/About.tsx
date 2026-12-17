@@ -20,6 +20,7 @@ const About = () => (
         <div className="pf-about-copy">
           <p>Я веб-разработчик. Делаю интернет-магазины и корпоративные сайты, от каталога и карточек товаров до корзины и форм.</p>
           <p>Подключаю API, дорабатываю 1С-Битрикс и настраиваю управление контентом. Работаю с React и TypeScript. В портфолио семь коммерческих проектов: от магазина мебели и света до медицинского маркетплейса.</p>
+          <p><strong>ИИ в разработке.</strong> Активно использую Claude Code, Codex, DeepSeek и Cursor для прототипирования, разбора кода, рефакторинга и тестов.</p>
           <a className="pf-case-link" href={PROFILE.github} target="_blank" rel="noopener noreferrer">Профиль на GitHub <span aria-hidden>↗</span></a>
         </div>
         <div className="pf-stack" aria-label="Стек">

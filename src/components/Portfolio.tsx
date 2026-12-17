@@ -3,6 +3,7 @@ import Navigation from './Navigation';
 import Hero from './Hero';
 import About from './About';
 import Projects from './Projects';
+import Integrations from './Integrations';
 import Footer from './Footer';
 import { PROFILE } from '@/constants/profile';
 import { useSectionAnalytics } from '@/hooks/useSectionAnalytics';
@@ -90,6 +91,7 @@ const Portfolio = () => {
       <main id="portfolio-main" tabIndex={-1}>
         <Hero />
         <Projects />
+        <Integrations />
         <About />
         <ContactSection />
       </main>

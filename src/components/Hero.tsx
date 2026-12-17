@@ -9,10 +9,7 @@ const Hero = () => (
         <p className="pf-kicker"><span className="pf-marker" aria-hidden /> Портфолио разработчика</p>
         <h1 id="hero-title" className="pf-hero-title">{PROFILE.firstName} {PROFILE.lastName}<span aria-hidden>.</span></h1>
         <p className="pf-hero-role">{PROFILE.title}</p>
-        <p className="pf-hero-copy">
-          Разрабатываю интерфейсы для интернет-магазинов и корпоративных сайтов.
-          Работаю с React и TypeScript, подключаю API и дорабатываю 1С-Битрикс.
-        </p>
+        <p className="pf-hero-copy">{PROFILE.heroSummary}</p>
         <div className="pf-actions">
           <a href="#projects" className="btn-primary">Смотреть проекты <ArrowRight size={17} aria-hidden /></a>
           <a href={PROFILE.resumePath} download={PROFILE.resumeFileName} className="pf-resume" onClick={() => trackGoal('resume_download')}>

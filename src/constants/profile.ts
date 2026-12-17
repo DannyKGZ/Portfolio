@@ -11,7 +11,7 @@ export const PROFILE = {
   titleShort: 'Веб-разработчик',
   heroBadge: '1 год 9 мес · 7 проектов · Сочи / удалённо',
   heroSummary:
-    'E-commerce и корпоративные сайты на React, TypeScript и 1С-Битрикс. Вёрстка по Figma, интеграция API, кастомные CMS-компоненты.',
+    'Разрабатываю интерфейсы для интернет-магазинов и корпоративных сайтов. Мой стек — React и TypeScript. Подключаю API и работаю с CMS 1С-Битрикс. Делаю ботов для Telegram, WhatsApp и MAX.',
   birthDate: '18 июня 1996',
   age: 30,
   city: 'Сочи',
